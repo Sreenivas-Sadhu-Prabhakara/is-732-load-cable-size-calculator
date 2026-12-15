@@ -1,0 +1,6 @@
+{
+  "name": "is-732-load-cable-size-calculator",
+  "private": true,
+  "license": "MIT",
+  "scripts": { "test": "node --test" }
+}

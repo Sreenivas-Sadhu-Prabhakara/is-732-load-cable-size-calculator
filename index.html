@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+  <title>IS 732 load &amp; cable-size calculator · Open MSME</title>
+  <meta name="description" content="Estimate connected load, apply your own diversity and derating factors, and size a cable and breaker against the tables in your own copy of IS 732 — with a printable load schedule for the quote. Ships no code table of its own.">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:title" content="IS 732 load &amp; cable-size calculator · Open MSME">
+  <meta property="og:description" content="Load estimation, diversity, derating, voltage drop and breaker coordination — every table value read from your own copy of the code, never from this tool.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/accent.css">
+  <link rel="stylesheet" href="assets/tool.css">
+  <script src="assets/theme-init.js"></script>
+</head>
+<body>
+  <header class="topbar noprint">
+    <div class="wrap">
+      <a class="brand" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">
+        <span class="dot"></span><b>Open MSME</b><span class="tag">IS 732 cable sizing</span>
+      </a>
+      <span class="sp"></span>
+      <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+      <button class="themer" data-themer type="button">Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero noprint">
+      <div class="wrap">
+        <div class="eyebrow">Electrical contracting · India</div>
+        <h1>IS 732 load &amp; cable-size calculator</h1>
+        <p class="lede">Add up the connected load, apply the diversity and derating factors from <strong>your own copy of the code</strong>, and get a cable size, breaker rating, voltage drop and earth-conductor size you can justify line by line — with a printable load schedule for the quote.</p>
+        <div class="who">
+          <span class="pill">Residential &amp; commercial electricians</span>
+          <span class="pill">Solar installers</span>
+          <span class="pill reg">IS 732 · National Electrical Code</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap">
+
+      <section class="scope" id="scope">
+        <p><b>What this is.</b> A load-estimation and sizing aid for preparing a quote. It does the arithmetic and shows its working so you can explain a number to a customer.</p>
+        <p><b>What this is not.</b> It does <b>not</b> replace design and verification by a competent, licensed person under <b>IS 732</b> (Code of Practice for Electrical Wiring Installations) and the <b>National Electrical Code</b>. The installer remains responsible for the installation. Nothing here certifies anything or makes anyone compliant.</p>
+        <p><b>This tool ships no code table.</b> Not one current-carrying capacity, derating factor, diversity factor, permitted voltage drop or breaker rating. There is no example table either, because example numbers get copied into real jobs. Every table value comes from the copy of the standard in front of you, and every result names the table and edition it was read from. <b>With no table loaded, no cable size is produced — there is no default to fall back on.</b></p>
+      </section>
+
+      <!-- ============ 1. the operator's own tables ============ -->
+      <section class="card noprint" id="tables-card">
+        <h2>1 · Your code tables <span class="hint">read from IS 732 / the NEC by you</span></h2>
+
+        <div id="table-status" class="blocked" role="status">
+          <h3>No table loaded</h3>
+          <p>This tool has no ampacity values of its own. Paste your table below, or download the blank template, fill it from your copy of the standard and paste it back.</p>
+        </div>
+
+        <div class="field">
+          <label for="tablejson">Table file <span class="hint">JSON · stays in this browser, nothing is uploaded</span></label>
+          <textarea id="tablejson" rows="8" spellcheck="false" placeholder="Paste your table here. Every number must be a string, and every row must name the table and edition it came from."></textarea>
+        </div>
+        <div class="btnrow noprint">
+          <button class="btn primary" id="load-tables" type="button">Load table</button>
+          <button class="btn ghost" id="download-template" type="button">Download blank template</button>
+          <button class="btn ghost" id="clear-tables" type="button">Clear</button>
+          <span class="sp"></span>
+          <button class="btn ghost small" id="export-tables" type="button">Export loaded table</button>
+        </div>
+        <div class="errors" id="table-errors" role="alert"></div>
+
+        <div id="table-summary"></div>
+
+        <label class="confirm noprint" id="confirm-wrap" hidden>
+          <input type="checkbox" id="confirm-figures">
+          <span>I have checked <b>every figure above</b> against my own copy of IS 732 and the National Electrical Code, including the edition. Until this is ticked, every result is stamped DRAFT.</span>
+        </label>
+
+        <details class="settings" id="shape-details">
+          <summary>What the table file must contain</summary>
+          <p class="fine">Field names and units only — no values. Download the blank template to fill it in.</p>
+          <div id="shape-render"></div>
+        </details>
+      </section>
+
+      <!-- ============ 2. the circuit ============ -->
+      <section class="card noprint">
+        <h2>2 · The circuit</h2>
+
+        <div class="field">
+          <label>Supply</label>
+          <div class="seg" role="group" aria-label="Supply">
+            <button type="button" data-supply="1ph" aria-pressed="true">Single phase</button>
+            <button type="button" data-supply="3ph" aria-pressed="false">Three phase</button>
+          </div>
+          <p class="fine" id="supply-note"></p>
+        </div>
+
+        <div class="row3">
+          <div class="field">
+            <label for="voltage">Nominal voltage <span class="hint" id="voltage-hint">line to neutral</span></label>
+            <div class="inp has-suf"><input type="text" id="voltage" inputmode="decimal" value="230"><span class="suf">V</span></div>
+          </div>
+          <div class="field">
+            <label for="pf">Power factor <span class="hint">cos &phi;</span></label>
+            <div class="inp"><input type="text" id="pf" inputmode="decimal" value="0.85"></div>
+          </div>
+          <div class="field">
+            <label for="length">Run length <span class="hint">one way</span></label>
+            <div class="inp has-suf"><input type="text" id="length" inputmode="decimal" value="25"><span class="suf">m</span></div>
+          </div>
+        </div>
+        <p class="fine">Voltage, power factor and length are <strong>your</strong> site figures, not code values — they are not checked against any table.</p>
+
+        <div class="row3">
+          <div class="field">
+            <label for="material">Conductor material</label>
+            <select id="material"></select>
+          </div>
+          <div class="field">
+            <label for="insulation">Insulation</label>
+            <select id="insulation"></select>
+          </div>
+          <div class="field">
+            <label for="method">Installation method</label>
+            <select id="method"></select>
+          </div>
+        </div>
+        <p class="fine">These pick the rows of <strong>your</strong> table that apply. Only combinations present in the loaded table can be selected.</p>
+
+        <div class="field">
+          <label>Derating factors <span class="hint">applied in this order: grouping, then ambient</span></label>
+          <div id="derating-list" class="checklist"></div>
+        </div>
+
+        <details class="settings">
+          <summary>Protective (earth) conductor <span class="hint">optional</span></summary>
+          <div class="row2">
+            <div class="field">
+              <label for="earth-k">k value and disconnection time</label>
+              <select id="earth-k"></select>
+            </div>
+            <div class="field">
+              <label for="fault">Prospective earth-fault current</label>
+              <div class="inp has-suf"><input type="text" id="fault" inputmode="decimal" placeholder=""><span class="suf">A</span></div>
+            </div>
+          </div>
+          <p class="fine">The tool computes <code>S = &radic;(I&sup2;&middot;t) &divide; k</code> — the adiabatic relationship. <strong>k</strong> and <strong>t</strong> are table values you supply; the fault current is from your supply authority or your own calculation.</p>
+        </details>
+      </section>
+
+      <!-- ============ 3. the loads ============ -->
+      <section class="card noprint">
+        <h2>3 · Connected loads</h2>
+        <div class="tablewrap">
+          <table class="loadform">
+            <thead>
+              <tr>
+                <th>Description</th><th class="num">Watts each</th><th class="num">Qty</th>
+                <th>Category <span class="hint">diversity is looked up by this</span></th>
+                <th>Phase</th><th>Leg</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="load-rows"></tbody>
+          </table>
+        </div>
+        <datalist id="category-list"></datalist>
+        <div class="btnrow">
+          <button class="btn ghost" id="add-load" type="button">Add load</button>
+        </div>
+        <p class="fine">A category with <strong>no diversity factor</strong> in your table gets <strong>none applied</strong> — the full connected load is carried through and the result says so. The tool never assumes a factor of 1.0 on your behalf.</p>
+      </section>
+
+      <!-- ============ result ============ -->
+      <section class="card" id="result-card">
+        <h2>Load schedule &amp; sizing</h2>
+        <div id="result"></div>
+      </section>
+
+      <div class="btnrow noprint" id="print-row">
+        <button class="btn primary" id="print" type="button">Print load schedule (A4)</button>
+        <button class="btn ghost" id="copy-basis" type="button">Copy the basis as text</button>
+      </div>
+
+      <!-- ============ explainer ============ -->
+      <section class="prose noprint">
+        <h2>Derived here · looked up from your table</h2>
+        <p>The dangerous part of a tool like this is not the arithmetic — it is a number that looks authoritative and came from nowhere. So the two kinds of number are kept apart, and every result labels which is which.</p>
+
+        <table>
+          <thead><tr><th>Derived by this tool (shown step by step)</th><th>Looked up from your table (never invented)</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>
+                Summing the connected load; multiplying by a diversity factor;
+                design current <code>I = P &divide; (V &middot; cos&phi;)</code> single phase and
+                <code>I = P &divide; (&radic;3 &middot; V<sub>LL</sub> &middot; cos&phi;)</code> three phase;
+                line-to-neutral voltage <code>V<sub>LL</sub> &divide; &radic;3</code>;
+                the derating chain; voltage drop
+                <code>2 &middot; I &middot; L &middot; (R&middot;cos&phi; + X&middot;sin&phi;)</code> single phase and the
+                <code>&radic;3</code> form three phase; the coordination test
+                <code>I<sub>b</sub> &le; I<sub>n</sub> &le; I<sub>z</sub></code>;
+                and <code>S = &radic;(I&sup2;&middot;t) &divide; k</code> for the protective conductor.
+              </td>
+              <td>
+                Current-carrying capacity for a size (which depends on conductor material,
+                insulation, installation method, grouping and ambient temperature);
+                conductor resistance and reactance per metre; grouping and ambient derating
+                factors; diversity factors; the permitted voltage drop; the breaker ratings
+                you can buy; and <code>k</code> and <code>t</code> for the adiabatic equation.
+                <b>None of these are in this tool.</b>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>How a size is chosen</h2>
+        <ol class="steps">
+          <li>Each load is multiplied by its quantity, then by the diversity factor for its category if your table has one.</li>
+          <li>Design current is worked out per phase. A single-phase load draws its current in one phase; a three-phase load draws line current in all three. <strong>The worst-loaded phase sizes the cable</strong> — not the average.</li>
+          <li>The smallest breaker rating in your list at or above the design current is taken as <code>I<sub>n</sub></code>. If nothing in your list reaches the design current, no size is offered at all: the circuit cannot be protected.</li>
+          <li>Sizes from your table are walked smallest first. Each one's tabulated capacity is put through the derating chain you selected to give <code>I<sub>z</sub></code>, and the voltage drop over your run length is worked out from that row's resistance.</li>
+          <li>The first size that carries the design current, is at or above the breaker rating, and stays within your permitted voltage drop is the answer. Every size rejected on the way is listed with the reason.</li>
+        </ol>
+
+        <h2>Rounding and units</h2>
+        <p>Every stored number is an exact scaled integer — milliwatts, milliamperes, millivolts, millimetres, microohms per metre, hundredths of mm&sup2;, ten-thousandths for a factor. No binary floating point is used anywhere, and a raw JSON number in a pasted table is <strong>rejected</strong> rather than converted, because <code>7.41</code> has no exact binary float. Divisions round half away from zero. <code>&radic;3</code> and <code>sin&phi;</code> are integer square roots taken at 1e9 and 1e4. <strong>Cable size is never rounded</strong>: it is chosen from the sizes in your own table.</p>
+
+        <h2>What it does not do</h2>
+        <ul>
+          <li>It does not contain IS 732, the National Electrical Code, or any table from either. It will not tell you what a factor or an ampacity is.</li>
+          <li>It does not check short-circuit withstand, discrimination between devices, earth-fault loop impedance, arc-flash, harmonics, or the thermal effect of a motor starting current.</li>
+          <li>It sums real power and converts at one circuit power factor; loads with genuinely different power factors are not vector-summed.</li>
+          <li>It assumes you have assigned single-phase loads to phases yourself. It will not balance them for you.</li>
+          <li>It does not verify that the installation method you picked matches the one the table row was tabulated for. That is your reading of your own table.</li>
+          <li>It makes no network calls. Your table and your loads stay in this browser.</li>
+        </ul>
+
+        <div class="note">A quote aid, not a design. Have the installation designed and verified by a competent, licensed person under IS 732 and the National Electrical Code before anything is installed or energised.</div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot noprint">
+    <div class="wrap">
+      <span>Open MSME · open-source tool for MSMEs in India &amp; the Philippines · MIT</span>
+      <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+    </div>
+  </footer>
+
+  <script src="assets/ui.js"></script>
+  <script src="assets/is732data.js"></script>
+  <script src="assets/is732.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
